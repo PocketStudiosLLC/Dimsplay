@@ -17,13 +17,13 @@ stays on while the user switches to other apps, until they turn it off.
 
 - Dim the screen below the system's minimum brightness, for use at night or in dark rooms.
 - A single, obvious control: one slider plus an on/off toggle.
+- Optional color filters (blue light and red light) drawn by the same overlay.
 - Keep the dim layer active over all apps until the user stops it.
 - Small APK (target < 3.5 MB). Network access is used only to show a banner ad (§4.6).
   Dimsplay itself collects no user data and has no analytics.
 
 ### 1.2 Non-goals (v1)
 
-- Color temperature / blue-light filtering.
 - Scheduling (e.g. dim automatically at sunset).
 - Per-app dim profiles.
 - Publishing on Google Play (v1 is a sideloaded APK; see §9).
@@ -49,18 +49,28 @@ stays on while the user switches to other apps, until they turn it off.
 A single-activity screen containing:
 
 1. **Title**: "Dimsplay".
-2. **On/Off switch** — starts or stops the dim overlay.
-3. **Dim slider**
-   - Range 0–100 (%), step 1.
-   - 0 = no dimming, 100 = maximum dimming (see §4.2 for what "maximum" means).
-   - Shows the current value as a label, e.g. `Dim: 45%`.
+2. **Dim ring** — the dim level control: a circular slider.
+   - Range 0–100 (%), step 1. A white thumb sits on the ring at the bottom
+     middle at 0%; dragging it clockwise all the way round reaches 100%, the
+     darkest the overlay allows (§4.2).
+   - Touches start a drag only on or near the ring (32 dp either side), so the
+     center stays inert. Dragging past 100% or back past 0% holds at the end
+     instead of jumping across the bottom.
+   - The center shows the value, e.g. `45%`. While the overlay is off, the arc
+     is greyed out and the caption reads `OVERLAY OFF`.
    - Changes apply **live** while dragging, with no "Apply" button.
-   - Moving the slider while the switch is off turns the switch on.
-4. **Extra dim switch** — "Also lower system brightness" (see §4.2.1).
-   Turning it on the first time asks for the "Modify system settings"
-   permission. If the permission is refused, the switch goes back to off.
-   Turning it on while the main switch is off also turns dimming on, because
-   Extra dim only acts while dimming runs.
+   - There is no on/off switch. Changing any control starts the overlay, and
+     it stops on its own once nothing is left to draw (dim 0%, no filter,
+     Extra dark off). The notification's **Turn off** also stops it.
+3. **Extra dark switch** (see §4.2.2) — "Adds a dark tint for extra dim". Turning it on the first time opens Accessibility settings so the
+   user can enable Dimsplay's accessibility service; the switch turns on once
+   the service is connected.
+4. **Color filter card** (see §4.2.1)
+   - A three-way selector: **Off**, **Blue light**, **Red light**, with a
+     caption explaining the selected filter.
+   - When a filter is selected, a **Filter strength** slider (0–100%, default
+     60%) appears below it and applies live, like the dim slider.
+   - Picking a filter or moving the strength slider starts the overlay.
 5. **Permission banner** — shown only when the overlay permission is missing,
    with a "Grant permission" button that opens the system settings page.
 6. **Ad banner** — anchored to the bottom of the screen, below the controls
@@ -75,13 +85,16 @@ Rough layout:
 ┌──────────────────────────────┐
 │  Dimsplay                    │
 │                              │
-│  Dimming            [ ON ]   │
+│      ( 45% ring slider )     │
+│      thumb starts at the     │
+│        bottom middle         │
 │                              │
-│  Dim: 45%                    │
-│  ○━━━━━━━━━●─────────────○   │
+│  Extra dark         [ OFF ]  │
 │                              │
-│  Extra dim          [ OFF ]  │
-│  Also lower system brightness│
+│  Color filter                │
+│  [ Off | Blue light | Red ]  │
+│  Filter strength      60%    │
+│  ○━━━━━━━━━━━━━━●────────○   │
 │                              │
 │  (permission banner, if any) │
 └──────────────────────────────┘
@@ -100,18 +113,24 @@ Rough layout:
 While dimming is active, a notification is shown (required for foreground
 services) with:
 
-- Text: `Dimming at 45%`.
-- Actions: **Stop**, **−10%**, **+10%**.
+- A custom layout (`DecoratedCustomViewStyle`). Notifications cannot hold
+  real sliders, so each control is a bar of 10 tappable segments; tapping a
+  segment sets that value (10%–100%).
+- Collapsed: the dim bar, its value and **Stop**.
+- Expanded: the dim bar, the filter strength bar (only while a filter is on,
+  drawn in the filter's color) and **Turn off**.
+- Title and text (`Dimming at 45% · Red light filter`) are still set for the
+  lock screen and accessibility.
 - Tapping the notification body opens the main screen.
 
 ### 3.4 Persistence
 
-- Save the last slider value and the Extra dim setting to `SharedPreferences`
-  (or DataStore).
-- On app launch, restore the slider position and the Extra dim setting.
-- Dimming **always starts off** when the app is launched. The on/off state is
-  not saved. If the service is already running (the user left the app and came
-  back), the switch shows it as on.
+- Save the last slider value, the selected color filter, the filter strength
+  and the Extra dark setting to `SharedPreferences`.
+- On app launch, restore all of them.
+- The overlay **always starts off** when the app is launched; the first
+  control change starts it. If the service is already running (the user left
+  the app and came back), the ring shows it as on.
 - v1 does not restart dimming after a device reboot.
 
 ### 3.5 Safety: never leave the user stuck in the dark
@@ -119,7 +138,11 @@ services) with:
 - The main screen controls must always stay usable. The app's own activity
   is drawn under the overlay too, but the opacity cap (§4.2) keeps it readable.
 - The notification "Stop" action is always available.
-- Extra dim restores the original brightness whenever dimming stops (§4.2.1).
+- The color filter shares the overlay's 0.8 opacity cap (§4.2.1), so it can
+  never block touches either.
+- Extra dark (§4.2.2) is the one layer past the cap. It is fixed at 0.6, so at
+  100% dim the screen keeps 8% of its brightness and stays readable enough to
+  find the controls, and it uses a trusted overlay that never blocks touches.
 - Optional (later): a "panic" reset — if the app is opened and the slider is at
   100%, show a large "Reset" button.
 
@@ -161,25 +184,49 @@ overlayAlpha = (slider / 100f) * 0.80f
 
 Slider 100% maps to alpha 0.80. This is a hard limit in code, not a setting.
 
-#### 4.2.1 Extra dim (system brightness)
+#### 4.2.1 Color filters
 
-When the Extra dim switch is on and dimming is active, Dimsplay also turns
-the system brightness down to its minimum, in addition to the overlay.
+The overlay view's color carries the filter; the window alpha still carries
+the opacity, so the 0.8 cap applies to the combined result.
 
-- Requires the `WRITE_SETTINGS` special permission, checked with
-  `Settings.System.canWrite()` and requested with
-  `Settings.ACTION_MANAGE_WRITE_SETTINGS`.
-- When dimming starts, save the current `SCREEN_BRIGHTNESS` and
-  `SCREEN_BRIGHTNESS_MODE` (auto/manual) to prefs. Then set the mode to manual
-  and the brightness to the minimum value.
-- When dimming stops, or Extra dim is switched off, restore both saved values
-  and clear them from prefs.
-- **Crash recovery:** if the service dies without restoring, the saved values
-  are still in prefs. On the next app launch or service start, if saved values
-  exist and dimming is not active, restore them right away.
-- If the user changes brightness manually while dimming is active, leave
-  their change alone. Still restore the saved original value when dimming stops.
-- The slider controls only the overlay. Extra dim is either on or off.
+| Filter | Tint | Purpose |
+|--------|------|---------|
+| Blue light | `#FF9329` (warm amber, about 1900 K) | Cuts blue light in the evening |
+| Red light | `#FF0000` | Keeps night vision; removes most green and blue |
+
+The result behaves like a tint layer at `strength / 100 × 0.8` with the black
+dim layer (`level / 100 × 0.8`) on top, folded into one color and alpha:
+
+```
+dim     = level / 100 × 0.8
+tint    = filter == Off ? 0 : strength / 100 × 0.8
+alpha   = 1 − (1 − dim)(1 − tint)            // capped at 0.8
+color   = tintColor × (1 − dim) × tint / alpha
+```
+
+With the filter off this is the plain black overlay from §4.2. The math is in
+`data/DimLevel.kt` (`overlayLook`) and is unit-tested.
+
+#### 4.2.2 Extra dark (accessibility overlay)
+
+The 0.8 cap applies to untrusted overlays. Windows of type
+`TYPE_ACCESSIBILITY_OVERLAY`, drawn by an enabled accessibility service, are
+trusted and left out of that check, so they can darken further without
+blocking touches.
+
+- `ExtraDarkService` is an `AccessibilityService` that listens to no events,
+  has no capabilities and cannot read window content. Its only job is to add
+  a black `TYPE_ACCESSIBILITY_OVERLAY` window at alpha **0.6** while dimming
+  runs with Extra dark on, and remove it otherwise.
+- It stacks on top of the dim overlay: at 100% dim the screen keeps
+  `0.2 × 0.4 = 8%` of its brightness instead of 20%.
+- The user enables it once in Accessibility settings. On Android 13+, a
+  sideloaded APK must first be allowed "restricted settings" (App info → ⋮ →
+  Allow restricted settings), or the switch in Accessibility settings is greyed out.
+- If the user disables the service, the Extra dark switch shows off and its
+  caption asks them to enable it again.
+- A Google Play release would need the accessibility-use declaration, which
+  may not be approved for this purpose (§9).
 
 ### 4.3 Components
 
@@ -189,9 +236,8 @@ MainActivity (Compose UI)
    ▼
 DimService (foreground service)
    ├── OverlayController   → adds/updates/removes the overlay view via WindowManager
-   ├── BrightnessController → lowers/restores system brightness (Extra dim)
    ├── NotificationHelper  → builds the persistent notification and its actions
-   └── DimPrefs            → reads/writes level, Extra dim setting, saved brightness
+   └── DimPrefs            → reads/writes level, color filter, filter strength
 ```
 
 - **`DimService`**
@@ -200,9 +246,9 @@ DimService (foreground service)
   - Intent actions: `ACTION_START`, `ACTION_STOP`, `ACTION_SET_LEVEL(level)`,
     `ACTION_STEP(+/-10)`.
   - Removes the overlay in `onDestroy()`.
-- **State sharing**: the service exposes its current level as a `StateFlow`
-  (e.g. through a small singleton repository) so the slider stays in sync
-  when the level is changed from the notification.
+- **State sharing**: level, filter and filter strength live in `StateFlow`s
+  (`DimState`) so the sliders stay in sync when the level is changed from the
+  notification, and the overlay follows every control live.
 
 ### 4.4 Permissions
 
@@ -211,9 +257,8 @@ DimService (foreground service)
 | `SYSTEM_ALERT_WINDOW` | Draw the overlay over other apps | User enables it in settings via `Settings.ACTION_MANAGE_OVERLAY_PERMISSION`; check with `Settings.canDrawOverlays()` |
 | `FOREGROUND_SERVICE` | Keep the overlay alive | Normal permission (granted at install) |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | Android 14+ FGS type | Normal permission |
+| `BIND_ACCESSIBILITY_SERVICE` (on `ExtraDarkService`) | Extra dark layer past the 0.8 cap (§4.2.2) | User enables "Dimsplay Extra dark" in Accessibility settings |
 | `POST_NOTIFICATIONS` | Show the controls notification (Android 13+) | Runtime prompt on first start; dimming still works if denied |
-| `WRITE_SETTINGS` | Extra dim (system brightness reduction) | Requested only when the user turns on Extra dim, via `Settings.ACTION_MANAGE_WRITE_SETTINGS` |
-
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Load the banner ad (§4.6) | Normal permissions, merged in from the ads SDK |
 | `com.google.android.gms.permission.AD_ID` | Ad serving by the ads SDK | Normal permission, merged in from the ads SDK |
 
@@ -227,9 +272,8 @@ network requests.
 | Overlay permission revoked while running | Service catches the failure, stops itself, and the UI shows the permission banner |
 | Rotation / screen-size change | Overlay is `MATCH_PARENT`, so it resizes automatically |
 | App swiped from recents | Service keeps running; the notification is still shown |
-| Service killed by the system | Overlay disappears (safe failure). No automatic restart in v1. Saved system brightness is restored on next launch (§4.2.1) |
-| `WRITE_SETTINGS` revoked while Extra dim is on | Overlay keeps working; Extra dim switches off and the original brightness cannot be restored, so show a short notice |
-| Slider dragged quickly | Update `alpha` on the existing view; never remove and re-add the overlay per frame |
+| Service killed by the system | Overlay disappears (safe failure). No automatic restart in v1 |
+| Slider dragged quickly | Update `alpha` and color on the existing view; never remove and re-add the overlay per frame |
 | Screenshots / screen recording | The overlay will appear in captures. Documented as a known limitation |
 | No internet connection | The app works fully; the banner is not shown and takes no space. Failed ad loads are retried with backoff (15 s, doubling up to 5 min) and the banner appears once a load succeeds |
 
@@ -283,7 +327,6 @@ Dimsplay/
         │   ├── ui/DimScreen.kt
         │   ├── service/DimService.kt
         │   ├── service/OverlayController.kt
-        │   ├── service/BrightnessController.kt
         │   ├── service/NotificationHelper.kt
         │   └── data/DimPrefs.kt
         └── res/ (strings, icons, themes)
@@ -291,7 +334,7 @@ Dimsplay/
 
 Application ID / package: `io.github.malverma.dimsplay`.
 Repository: https://github.com/Malverma/Dimsplay
-App label: **Dimsplay**. Launcher icon: default placeholder for now.
+App label: **Dimsplay**. Launcher icon: the dim level ring in the app's indigo palette.
 
 ---
 
@@ -310,18 +353,20 @@ App label: **Dimsplay**. Launcher icon: default placeholder for now.
 ### 8.1 Acceptance criteria
 
 - [ ] On first launch without the overlay permission, the banner is shown and the button opens the correct settings page.
-- [ ] After granting the permission and turning the switch on, the screen darkens visibly.
+- [ ] After granting the permission and moving the slider, the screen darkens visibly.
 - [ ] Moving the slider changes darkness live. 0% shows no visible tint, and 100% is clearly darker than the system minimum.
 - [ ] With dimming at 100% on Android 12+, touches still reach the apps underneath.
 - [ ] Dimming stays on after pressing Home and opening another app.
-- [ ] The notification shows the current level, and Stop / −10% / +10% work. The in-app slider follows these changes.
-- [ ] Turning the switch off removes the overlay completely.
-- [ ] Reopening the app restores the last slider value and Extra dim setting, and dimming starts off.
-- [ ] Turning on Extra dim asks for "Modify system settings". Once granted, starting dimming drops the system brightness to its minimum.
-- [ ] Stopping dimming restores the original brightness and auto-brightness mode exactly.
-- [ ] Force-stopping the app while Extra dim is active, then reopening it, restores the original brightness.
+- [ ] The notification shows the current level, and its segments and Stop work. The in-app sliders follow these changes.
+- [ ] Stop / Turn off in the notification removes the overlay completely.
+- [ ] Reopening the app restores the last slider value, color filter and filter strength, and dimming starts off.
+- [ ] Choosing Blue light tints the screen amber; choosing Red light tints it red. The strength slider changes the tint live.
+- [ ] With dim and filter both at 100% on Android 12+, touches still reach the apps underneath.
+- [ ] The notification shows a segmented dim bar, plus a filter bar while a filter is on; tapping a segment sets that value.
+- [ ] Moving the dim slider starts the overlay; setting dim to 0% with no filter and Extra dark off stops it.
+- [ ] Turning on Extra dark opens Accessibility settings the first time; once enabled, the screen goes visibly darker than 100% dim alone, and touches still work.
 - [ ] No crash when rotating, when revoking the permission while dimming is on, or when the notification permission is denied.
-- [ ] Turning on Extra dim while dimming is off turns dimming on and lowers the system brightness.
+- [ ] Picking a filter while the overlay is off starts it.
 - [ ] In portrait, all controls are visible without scrolling, with and without the permission banner.
 - [ ] With internet, a banner ad appears at the bottom of the screen.
 - [ ] With no internet, the app works fully and no empty space is shown where the ad would be. Turning the connection back on shows the banner without restarting the app.
@@ -333,8 +378,8 @@ Run the manual tests on emulators or devices running API 26, 30, 33 and 35
 
 ### 8.3 Automated tests
 
-- Unit tests: slider-to-alpha mapping (including the 0.8 cap), saving/restoring settings, and the save/restore/crash-recovery logic for brightness.
-- Compose UI test: slider value label updates, and the switch reflects state.
+- Unit tests: slider-to-alpha mapping (including the 0.8 cap) and the combined dim + filter color and alpha.
+- Compose UI test: slider value label updates, the ring shows the overlay state, the Extra dark switch reflects state, and the filter strength slider appears only with a filter selected.
 
 ---
 
@@ -342,7 +387,6 @@ Run the manual tests on emulators or devices running API 26, 30, 33 and 35
 
 - Quick Settings tile to toggle dimming.
 - Schedule (start/stop at set times).
-- Warm color tint option.
 - Restart dimming after reboot (`BOOT_COMPLETED`).
 - Google Play release. This would need a review of the overlay and
   special-use foreground service policies.
@@ -355,7 +399,10 @@ Run the manual tests on emulators or devices running API 26, 30, 33 and 35
 |----------|----------|
 | Resume dimming on app launch? | No. Dimming always starts off. |
 | Minimum Android version | 8.0 (API 26). |
-| System-brightness Extra dim in v1? | Yes (§4.2.1). |
+| System-brightness Extra dim? | Removed: lowering system brightness through `WRITE_SETTINGS` did not work on the phones tested. |
+| On/off switch? | Removed: the controls start the overlay, and it stops when nothing is left to draw. |
+| Darker than the 0.8 cap? | Yes, through Extra dark, an accessibility overlay (§4.2.2). |
+| Color filters? | Yes: Blue light and Red light, drawn by the overlay (§4.2.1). |
 | App name | Dimsplay. |
-| Icon | Deferred; use the default placeholder. |
+| Icon / palette | The app keeps its original palette (`#0E0F13` background, `#A78BFA` accent). The launcher icon uses the reference icon's `#1F1D3A` background with the `#A78BFA` accent. |
 | Application ID | `io.github.malverma.dimsplay` (from the GitHub repo `Malverma/Dimsplay`). |

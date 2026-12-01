@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Listens to no events and cannot read window content: it only draws the Extra dark layer. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/extra_dark_service_description"
+    android:settingsActivity="io.github.malverma.dimsplay.MainActivity" />

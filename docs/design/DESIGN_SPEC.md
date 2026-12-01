@@ -14,14 +14,18 @@ The app is **dark mode only**. Don't add a light theme.
 
 | Token     | Hex       | Use                                      |
 |-----------|-----------|------------------------------------------|
-| bg        | `#0E0F13` | Screen background, switch knob           |
+| bg        | `#0E0F13` | Screen background, switch knob |
 | surface   | `#16181D` | Cards                                    |
-| track     | `#262931` | Ring track, slider inactive track        |
+| track     | `#262931` | Ring track, slider inactive track, filter selector |
 | text      | `#F2F3F5` | Primary text                             |
-| muted     | `#8A8F98` | Subtitle, captions                       |
+| muted     | `#8A8F98` | Captions                                 |
 | faint     | `#5E636D` | Slider min/max labels                    |
-| accent    | `#A78BFA` | Ring progress, slider fill, value, switch|
+| accent    | `#A78BFA` | Ring progress, slider fill, value, switch, selected filter |
 | white     | `#FFFFFF` | Slider thumb                             |
+
+The launcher icon uses the reference icon's `#1F1D3A` background (`exampleicon.png`) with
+the `accent` ring. Filter dots: blue light
+`#4D9BFF`, red light `#FF4545`.
 
 Font: **Inter** (or the system default sans if you'd rather not bundle a font).
 
@@ -29,7 +33,6 @@ Font: **Inter** (or the system default sans if you'd rather not bundle a font).
 
 1. **Header**, 24 from the left edge
    - Title "Screen Dimmer": 24sp, SemiBold (600), `text`, top 56
-   - Subtitle "Go darker than your phone allows": 14sp, Regular, `muted`, top 92
 2. **Progress ring**: centered horizontally, center at y=310
    - Diameter 220 (radius 110), stroke 12, track `track`
    - Progress arc in `accent` with round caps, starting at 12 o'clock and going clockwise, sweep = 360° × (level / 100)

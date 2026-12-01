@@ -10,31 +10,29 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
-import android.widget.Toast
-import androidx.annotation.StringRes
-import io.github.malverma.dimsplay.R
 import io.github.malverma.dimsplay.data.DimPrefs
 import io.github.malverma.dimsplay.data.DimState
-import io.github.malverma.dimsplay.data.overlayAlpha
+import io.github.malverma.dimsplay.data.OverlayLook
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
-/** Foreground service that owns the dim overlay and, with Extra dim, the lowered brightness. */
+/** Foreground service that owns the dim and color filter overlay. */
 class DimService : Service() {
     private val scope = MainScope()
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var prefs: DimPrefs
     private lateinit var overlay: OverlayController
-    private lateinit var brightness: BrightnessController
     private lateinit var notifications: NotificationHelper
-    private var collectors: List<Job> = emptyList()
+    private var collector: Job? = null
     private var dimming = false
 
     // The system drops notification updates posted faster than a few per second, so slider
-    // drags only refresh the notification once the level settles.
-    private val refreshNotification = Runnable { notifications.update(DimState.level.value) }
+    // drags only refresh the notification once the value settles.
+    private val refreshNotification = Runnable { notifications.update(DimState.level.value, DimState.filter.value, DimState.filterStrength.value) }
 
     // Notices the user revoking a permission in system settings while dimming runs in the background.
     private val permissionListener = AppOpsManager.OnOpChangedListener { _, _ ->
@@ -45,7 +43,6 @@ class DimService : Service() {
         super.onCreate()
         prefs = DimPrefs(this)
         overlay = OverlayController(this)
-        brightness = BrightnessController(SettingsBrightness(this), prefs)
         notifications = NotificationHelper(this).apply { createChannel() }
     }
 
@@ -55,7 +52,14 @@ class DimService : Service() {
         when (intent?.action) {
             ACTION_START -> start()
             ACTION_STOP -> stop()
-            ACTION_STEP -> step(intent.getIntExtra(EXTRA_DELTA, 0))
+            ACTION_SET_LEVEL -> set(intent.getIntExtra(EXTRA_VALUE, 0)) {
+                DimState.setLevel(it)
+                prefs.level = it
+            }
+            ACTION_SET_FILTER_STRENGTH -> set(intent.getIntExtra(EXTRA_VALUE, 0)) {
+                DimState.setFilterStrength(it)
+                prefs.filterStrength = it
+            }
             else -> if (!dimming) stopSelf()
         }
         return START_NOT_STICKY
@@ -69,40 +73,39 @@ class DimService : Service() {
 
     private fun start() {
         // startForeground must be called after every startForegroundService, even if we bail out.
-        val notification = notifications.build(DimState.level.value)
+        val notification = notifications.build(DimState.level.value, DimState.filter.value, DimState.filterStrength.value)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NotificationHelper.NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
             startForeground(NotificationHelper.NOTIFICATION_ID, notification)
         }
         if (dimming) return
-        if (!overlay.show(overlayAlpha(DimState.level.value))) {
+        if (!overlay.show(DimState.look)) {
             stop()
             return
         }
         dimming = true
         DimState.setRunning(true)
-        getSystemService(AppOpsManager::class.java).apply {
-            startWatchingMode(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, packageName, permissionListener)
-            startWatchingMode(AppOpsManager.OPSTR_WRITE_SETTINGS, packageName, permissionListener)
+        getSystemService(AppOpsManager::class.java)
+            .startWatchingMode(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, packageName, permissionListener)
+        collector = scope.launch {
+            combine(DimState.level, DimState.filter, DimState.filterStrength) { _, _, _ -> DimState.look }
+                .distinctUntilChanged()
+                .collect(::onLook)
         }
-        collectors = listOf(
-            scope.launch { DimState.level.collect { onLevel(it) } },
-            scope.launch { DimState.extraDim.collect { onExtraDim(it) } },
-        )
     }
 
-    private fun step(delta: Int) {
+    /** Applies a value tapped in the notification. */
+    private inline fun set(value: Int, apply: (Int) -> Unit) {
         if (!dimming) {
             stopSelf()
             return
         }
-        DimState.setLevel(DimState.level.value + delta)
-        prefs.level = DimState.level.value
+        apply(value)
     }
 
-    private fun onLevel(level: Int) {
-        if (!overlay.setAlpha(overlayAlpha(level))) {
+    private fun onLook(look: OverlayLook) {
+        if (!overlay.update(look)) {
             // The overlay window is gone, most likely because the permission was revoked.
             stop()
             return
@@ -111,28 +114,9 @@ class DimService : Service() {
         handler.postDelayed(refreshNotification, NOTIFICATION_REFRESH_DELAY_MS)
     }
 
-    private fun onExtraDim(enabled: Boolean) {
-        if (enabled) {
-            if (!brightness.lower()) disableExtraDim()
-        } else {
-            restoreBrightness()
-        }
-    }
-
     private fun checkPermissions() {
         if (!dimming) return
-        if (!Settings.canDrawOverlays(this)) {
-            stop()
-        } else if (DimState.extraDim.value && !Settings.System.canWrite(this)) {
-            // Turning Extra dim off tries to restore brightness, which now fails and shows a notice.
-            disableExtraDim(notify = false)
-        }
-    }
-
-    private fun disableExtraDim(notify: Boolean = true) {
-        prefs.extraDim = false
-        DimState.setExtraDim(false)
-        if (notify) showNotice(R.string.extra_dim_lost)
+        if (!Settings.canDrawOverlays(this)) stop()
     }
 
     private fun stop() {
@@ -143,35 +127,27 @@ class DimService : Service() {
 
     private fun teardown() {
         handler.removeCallbacks(refreshNotification)
-        collectors.forEach { it.cancel() }
-        collectors = emptyList()
+        collector?.cancel()
+        collector = null
         if (dimming) {
             getSystemService(AppOpsManager::class.java).stopWatchingMode(permissionListener)
             overlay.hide()
-            restoreBrightness()
             dimming = false
         }
         DimState.setRunning(false)
     }
 
-    private fun restoreBrightness() {
-        if (!brightness.restore()) showNotice(R.string.brightness_not_restored)
-    }
-
-    private fun showNotice(@StringRes message: Int) {
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-    }
-
     companion object {
         const val ACTION_START = "io.github.malverma.dimsplay.action.START"
         const val ACTION_STOP = "io.github.malverma.dimsplay.action.STOP"
-        const val ACTION_STEP = "io.github.malverma.dimsplay.action.STEP"
-        private const val EXTRA_DELTA = "delta"
+        const val ACTION_SET_LEVEL = "io.github.malverma.dimsplay.action.SET_LEVEL"
+        const val ACTION_SET_FILTER_STRENGTH = "io.github.malverma.dimsplay.action.SET_FILTER_STRENGTH"
+        private const val EXTRA_VALUE = "value"
         private const val NOTIFICATION_REFRESH_DELAY_MS = 300L
 
-        fun intent(context: Context, action: String, delta: Int = 0): Intent =
+        fun intent(context: Context, action: String, value: Int = 0): Intent =
             Intent(context, DimService::class.java)
                 .setAction(action)
-                .putExtra(EXTRA_DELTA, delta)
+                .putExtra(EXTRA_VALUE, value)
     }
 }

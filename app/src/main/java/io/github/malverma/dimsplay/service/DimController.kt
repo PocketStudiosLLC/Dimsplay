@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.ContextCompat
 import io.github.malverma.dimsplay.data.DimPrefs
 import io.github.malverma.dimsplay.data.DimState
+import io.github.malverma.dimsplay.data.ScreenFilter
 
 /** Entry points the UI uses to drive dimming. */
 object DimController {
@@ -25,8 +26,20 @@ object DimController {
         DimPrefs(context).level = DimState.level.value
     }
 
-    fun setExtraDim(context: Context, enabled: Boolean) {
-        DimPrefs(context).extraDim = enabled
-        DimState.setExtraDim(enabled)
+    fun setFilter(context: Context, filter: ScreenFilter) {
+        DimPrefs(context).filter = filter
+        DimState.setFilter(filter)
+    }
+
+    /** Applies live, like [setLevel]. Call [saveFilterStrength] when settled. */
+    fun setFilterStrength(strength: Int) = DimState.setFilterStrength(strength)
+
+    fun saveFilterStrength(context: Context) {
+        DimPrefs(context).filterStrength = DimState.filterStrength.value
+    }
+
+    fun setExtraDark(context: Context, enabled: Boolean) {
+        DimPrefs(context).extraDark = enabled
+        DimState.setExtraDark(enabled)
     }
 }

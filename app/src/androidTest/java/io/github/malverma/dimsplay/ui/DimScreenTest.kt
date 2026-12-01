@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.malverma.dimsplay.data.ScreenFilter
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,6 +29,9 @@ class DimScreenTest {
 
     private var level by mutableIntStateOf(40)
     private var dimming by mutableStateOf(false)
+    private var extraDark by mutableStateOf(false)
+    private var filter by mutableStateOf(ScreenFilter.OFF)
+    private var filterStrength by mutableIntStateOf(60)
 
     private fun setScreen(showPermissionBanner: Boolean = false) {
         compose.setContent {
@@ -34,12 +39,17 @@ class DimScreenTest {
                 DimScreen(
                     level = level,
                     dimming = dimming,
-                    extraDim = false,
+                    extraDark = extraDark,
+                    extraDarkAvailable = true,
+                    filter = filter,
+                    filterStrength = filterStrength,
                     showPermissionBanner = showPermissionBanner,
                     onLevelChange = { level = it },
                     onLevelChangeFinished = {},
-                    onDimmingChange = { dimming = it },
-                    onExtraDimChange = {},
+                    onExtraDarkChange = { extraDark = it },
+                    onFilterChange = { filter = it },
+                    onFilterStrengthChange = { filterStrength = it },
+                    onFilterStrengthChangeFinished = {},
                     onGrantPermission = {},
                 )
             }
@@ -58,14 +68,20 @@ class DimScreenTest {
     }
 
     @Test
-    fun dimmingSwitchReflectsState() {
+    fun ringShowsOverlayState() {
+        setScreen()
+        compose.onNodeWithTag(TAG_RING_CAPTION).assertTextEquals("OVERLAY OFF")
+
+        dimming = true
+        compose.onNodeWithTag(TAG_RING_CAPTION).assertTextEquals("DIM LEVEL")
+    }
+
+    @Test
+    fun extraDarkSwitchReflectsState() {
         setScreen()
 
-        compose.onNodeWithTag(TAG_DIMMING).assertIsOff()
-        compose.onNodeWithText("Overlay is off").assertExists()
-
-        compose.onNodeWithTag(TAG_DIMMING).performClick().assertIsOn()
-        compose.onNodeWithText("Overlay is running").assertExists()
+        compose.onNodeWithTag(TAG_EXTRA_DARK).assertIsOff()
+        compose.onNodeWithTag(TAG_EXTRA_DARK).performClick().assertIsOn()
     }
 
     @Test
@@ -73,5 +89,18 @@ class DimScreenTest {
         setScreen(showPermissionBanner = true)
 
         compose.onNodeWithText("Grant permission").assertExists()
+    }
+
+    @Test
+    fun strengthSliderOnlyShownWithFilter() {
+        setScreen()
+
+        compose.onNodeWithTag(filterTag(ScreenFilter.OFF)).assertIsSelected()
+        compose.onNodeWithTag(TAG_FILTER_STRENGTH).assertDoesNotExist()
+
+        compose.onNodeWithTag(filterTag(ScreenFilter.RED_LIGHT)).performClick().assertIsSelected()
+        compose.onNodeWithTag(TAG_FILTER_STRENGTH)
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(30f) }
+        compose.onNodeWithTag(TAG_FILTER_STRENGTH_VALUE).assertTextEquals("30%")
     }
 }

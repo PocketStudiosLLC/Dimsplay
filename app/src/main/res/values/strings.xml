@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Dimsplay</string>
-    <string name="subtitle">Go darker than your phone allows</string>
     <string name="percent">%1$d%%</string>
 
     <string name="dim_level">Dim level</string>
-    <string name="dimming">Dimming</string>
-    <string name="dimming_on">Overlay is running</string>
-    <string name="dimming_off">Overlay is off</string>
-    <string name="extra_dim">Extra dim</string>
-    <string name="extra_dim_caption">Also lower system brightness</string>
+    <string name="overlay_off">Overlay off</string>
+    <string name="extra_dark">Extra dark</string>
+    <string name="extra_dark_caption">Adds a dark tint for extra dim</string>
+    <string name="extra_dark_setup">Tap to allow in Accessibility settings</string>
+    <string name="extra_dark_service_label">Dimsplay Extra dark</string>
+    <string name="extra_dark_service_description">Lets Dimsplay draw its Extra dark tint over every app, past the 80% limit that ordinary overlays have. Dimsplay does not read or change anything on your screen.</string>
+
+    <string name="color_filter">Color filter</string>
+    <string name="filter_off">Off</string>
+    <string name="filter_blue">Blue light</string>
+    <string name="filter_red">Red light</string>
+    <string name="filter_off_caption">No tint</string>
+    <string name="filter_blue_caption">Warms the screen to cut blue light</string>
+    <string name="filter_red_caption">Turns the screen red to protect night vision</string>
+    <string name="filter_strength">Filter strength</string>
 
     <string name="permission_title">Permission needed</string>
     <string name="permission_body">Allow “Display over other apps” so Dimsplay can dim the screen.</string>
@@ -18,10 +27,33 @@
     <string name="notification_channel">Dimming</string>
     <string name="notification_channel_description">Shown while the screen is dimmed</string>
     <string name="notification_text">Dimming at %1$d%%</string>
+    <string name="notification_text_filter">%1$s · %2$s filter</string>
     <string name="action_stop">Stop</string>
-    <string name="action_decrease" formatted="false">−10%</string>
-    <string name="action_increase" formatted="false">+10%</string>
+    <string name="turn_off">Turn off</string>
+    <string name="filter_strength_label">%1$s filter</string>
 
-    <string name="extra_dim_lost">Extra dim was turned off because Dimsplay can no longer change system settings.</string>
-    <string name="brightness_not_restored">Extra dim turned off. Couldn’t restore your original brightness.</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="tab_colors">Colors</string>
+    <string name="tab_premium">Premium</string>
+    <string name="accent_color">Accent color</string>
+    <string name="accent_color_caption">Pick a default color</string>
+    <string name="accent_default">Default</string>
+    <string name="accent_red">Red</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_blue">Blue</string>
+    <string name="custom_color">Color wheel</string>
+    <string name="custom_color_caption">Pick a color on the wheel or type a hex code</string>
+    <string name="custom_color_locked">Support the project to unlock any color</string>
+    <string name="color_wheel">Color wheel</string>
+    <string name="hex_code">Hex code</string>
+    <string name="support_project">Support the project</string>
+    <string name="support_project_body">A one-time $0.99 to help keep Dimsplay in development. As a thank you:</string>
+    <string name="perk_no_ads">The ad banner goes away</string>
+    <string name="perk_colors">Any accent color, from the color wheel or a hex code</string>
+    <string name="support_button">Support for $0.99</string>
+    <string name="support_thanks">Thanks for your support!</string>
+    <string name="support_unavailable">Purchases aren\'t set up yet</string>
+    <string name="support_debug_on">Debug build: supporter unlocked</string>
+    <string name="support_debug_off">Debug build: supporter locked again</string>
 </resources>

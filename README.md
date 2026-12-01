@@ -1,7 +1,8 @@
 # Dimsplay
 
 Android app that dims the screen below the system's minimum brightness by drawing a
-translucent black overlay over every app. See [SPEC.md](SPEC.md) for behavior and
+translucent overlay over every app. The overlay can also act as a blue light filter
+(warm amber) or a red light filter. See [SPEC.md](SPEC.md) for behavior and
 [docs/design](docs/design) for the UI mockups.
 
 ## Build
@@ -42,6 +43,8 @@ must be signed with the same key, so losing it means users have to uninstall and
 ## Known limitations
 
 - The overlay shows up in screenshots and screen recordings.
-- Dimming is capped at 80% overlay opacity, because Android 12+ blocks touches under
-  darker overlays.
+- The dim overlay is capped at 80% opacity, because Android 12+ blocks touches under
+  darker overlays. **Extra dark** goes further through an accessibility overlay, which
+  must be enabled once in Accessibility settings. On Android 13+, a sideloaded install
+  first needs App info → ⋮ → **Allow restricted settings**.
 - Dimming does not resume after a reboot.

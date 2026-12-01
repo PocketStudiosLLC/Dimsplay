@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="bg">#FF0E0F13</color>
+    <!-- The launcher icon keeps the reference icon's background. -->
+    <color name="icon_bg">#FF1F1D3A</color>
+    <color name="accent">#FFA78BFA</color>
+    <color name="filter_blue">#FF4D9BFF</color>
+    <color name="filter_red">#FFFF4545</color>
+    <!-- Unfilled notification segments; translucent so they read on light and dark shades. -->
+    <color name="segment_off">#59808080</color>
 </resources>
