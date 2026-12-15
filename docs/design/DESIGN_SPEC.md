@@ -1,14 +1,14 @@
 # Screen Dimmer: Design Spec (for Cursor / Claude)
 
-Mockup: `main-screen.png` (the Penpot board is named "Screen Dimmer – Main", 360×800 dp).
+Mockup: the Penpot board "Screen Dimmer – Main" (360×800 dp).
 The app is **dark mode only**. Don't add a light theme.
 
 ## Prompt to paste into Cursor
 
 > Build a native Android app in Kotlin + Jetpack Compose called "Screen Dimmer" that exactly matches
-> `DESIGN_SPEC.md` and `main-screen.png` in this folder. It dims the screen below the system's minimum
+> `DESIGN_SPEC.md` in this folder. It dims the screen below the system's minimum
 > brightness by drawing a black, non-touchable overlay over everything. Dark theme only.
-> minSdk 26, targetSdk 35. Output a buildable Gradle project and tell me how to run `./gradlew assembleDebug`.
+> minSdk 26, targetSdk 36. Output a buildable Gradle project and tell me how to run `./gradlew assembleDebug`.
 
 ## Color tokens
 
@@ -23,8 +23,9 @@ The app is **dark mode only**. Don't add a light theme.
 | accent    | `#A78BFA` | Ring progress, slider fill, value, switch, selected filter |
 | white     | `#FFFFFF` | Slider thumb                             |
 
-The launcher icon uses the reference icon's `#1F1D3A` background (`exampleicon.png`) with
-the `accent` ring. Filter dots: blue light
+The launcher icon is the dim ring in lavender `#8B85FF` (track `#3B3970`) on a `#1F1D3A`
+background, matching the Test-Bed app icon. `launcher-icon.png` is its 512×512 Play Store
+render. Filter dots: blue light
 `#4D9BFF`, red light `#FF4545`.
 
 Font: **Inter** (or the system default sans if you'd rather not bundle a font).

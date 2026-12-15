@@ -2,14 +2,17 @@ package io.github.malverma.dimsplay.service
 
 import android.app.AppOpsManager
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
+import androidx.core.content.ContextCompat
 import io.github.malverma.dimsplay.data.DimPrefs
 import io.github.malverma.dimsplay.data.DimState
 import io.github.malverma.dimsplay.data.OverlayLook
@@ -37,6 +40,13 @@ class DimService : Service() {
     // Notices the user revoking a permission in system settings while dimming runs in the background.
     private val permissionListener = AppOpsManager.OnOpChangedListener { _, _ ->
         handler.post(::checkPermissions)
+    }
+
+    // Safety net: dimming never survives a power-off, so the phone always boots at normal brightness.
+    private val shutdownReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SHUTDOWN) stop()
+        }
     }
 
     override fun onCreate() {
@@ -86,6 +96,8 @@ class DimService : Service() {
         }
         dimming = true
         DimState.setRunning(true)
+        // Not exported: only the system sends ACTION_SHUTDOWN.
+        ContextCompat.registerReceiver(this, shutdownReceiver, IntentFilter(Intent.ACTION_SHUTDOWN), ContextCompat.RECEIVER_NOT_EXPORTED)
         getSystemService(AppOpsManager::class.java)
             .startWatchingMode(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, packageName, permissionListener)
         collector = scope.launch {
@@ -131,6 +143,7 @@ class DimService : Service() {
         collector = null
         if (dimming) {
             getSystemService(AppOpsManager::class.java).stopWatchingMode(permissionListener)
+            unregisterReceiver(shutdownReceiver)
             overlay.hide()
             dimming = false
         }

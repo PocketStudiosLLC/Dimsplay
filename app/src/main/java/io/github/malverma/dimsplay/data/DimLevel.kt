@@ -11,9 +11,6 @@ const val ACCENT_RED = 0xFFF87171.toInt()
 const val ACCENT_GREEN = 0xFF4ADE80.toInt()
 const val ACCENT_BLUE = 0xFF60A5FA.toInt()
 
-/** Accents anyone can pick; any other color needs the supporter unlock. */
-val FREE_ACCENTS = listOf(DEFAULT_ACCENT, ACCENT_RED, ACCENT_GREEN, ACCENT_BLUE)
-
 /**
  * Highest overlay window alpha. Android 12+ stops touches from reaching the apps under an
  * untrusted overlay whose alpha is above 0.8 (InputManager#getMaximumObscuringOpacityForTouch),
@@ -27,9 +24,9 @@ fun overlayAlpha(level: Int): Float =
 /**
  * Window alpha of the Extra dark layer. It is drawn by the accessibility service, whose overlays
  * Android trusts, so it is not part of the 0.8 limit and stacks on top of the dim overlay:
- * at 100% dim the screen keeps 0.2 × 0.4 = 8% of its brightness instead of 20%.
+ * at 100% dim the screen keeps 0.2 × 0.2 = 4% of its brightness instead of 20%.
  */
-const val EXTRA_DARK_ALPHA = 0.6f
+const val EXTRA_DARK_ALPHA = 0.8f
 
 /** Color filters drawn by the overlay. [tint] is an opaque RGB color the screen is blended toward. */
 enum class ScreenFilter(val tint: Int) {

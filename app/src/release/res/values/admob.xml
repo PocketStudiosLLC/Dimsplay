@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dimsplay's live AdMob IDs. Release builds only: debug builds use the demo IDs in
+         src/main/res/values/admob.xml, so development never loads real ads. -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-6273013265431622~2261096474</string>
+    <string name="admob_banner_unit_id" translatable="false">ca-app-pub-6273013265431622/2475225604</string>
+</resources>

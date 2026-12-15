@@ -131,7 +131,7 @@ services) with:
 - The overlay **always starts off** when the app is launched; the first
   control change starts it. If the service is already running (the user left
   the app and came back), the ring shows it as on.
-- v1 does not restart dimming after a device reboot.
+- Dimming never restarts after a power-off or reboot (§3.5).
 
 ### 3.5 Safety: never leave the user stuck in the dark
 
@@ -140,9 +140,13 @@ services) with:
 - The notification "Stop" action is always available.
 - The color filter shares the overlay's 0.8 opacity cap (§4.2.1), so it can
   never block touches either.
-- Extra dark (§4.2.2) is the one layer past the cap. It is fixed at 0.6, so at
-  100% dim the screen keeps 8% of its brightness and stays readable enough to
-  find the controls, and it uses a trusted overlay that never blocks touches.
+- Extra dark (§4.2.2) is the one layer past the cap. It is fixed at 0.8, so at
+  100% dim the screen keeps 4% of its brightness, still enough to find the
+  controls, and it uses a trusted overlay that never blocks touches.
+- Dimming never survives a power-off. `DimService` stops on `ACTION_SHUTDOWN`
+  (which also removes the Extra dark layer), it is `START_NOT_STICKY`, and
+  nothing starts it at boot, so the phone always comes back at normal
+  brightness and the user can turn Dimsplay back on from there.
 - Optional (later): a "panic" reset — if the app is opened and the slider is at
   100%, show a large "Reset" button.
 
@@ -216,10 +220,10 @@ blocking touches.
 
 - `ExtraDarkService` is an `AccessibilityService` that listens to no events,
   has no capabilities and cannot read window content. Its only job is to add
-  a black `TYPE_ACCESSIBILITY_OVERLAY` window at alpha **0.6** while dimming
+  a black `TYPE_ACCESSIBILITY_OVERLAY` window at alpha **0.8** while dimming
   runs with Extra dark on, and remove it otherwise.
 - It stacks on top of the dim overlay: at 100% dim the screen keeps
-  `0.2 × 0.4 = 8%` of its brightness instead of 20%.
+  `0.2 × 0.2 = 4%` of its brightness instead of 20%.
 - The user enables it once in Accessibility settings. On Android 13+, a
   sideloaded APK must first be allowed "restricted settings" (App info → ⋮ →
   Allow restricted settings), or the switch in Accessibility settings is greyed out.
@@ -291,9 +295,9 @@ network requests.
   form and a privacy policy must disclose this before a Play release. Serving
   personalized ads to users in the EEA/UK also requires a consent prompt
   (Google's UMP SDK).
-- Development uses Google's demo app ID and banner unit ID
-  (`res/values/admob.xml`), which only serve test ads. Replace them with
-  Dimsplay's own AdMob IDs before release.
+- Debug builds use Google's demo app ID and banner unit ID
+  (`src/main/res/values/admob.xml`), which only serve test ads. Release builds
+  override them with Dimsplay's live AdMob IDs (`src/release/res/values/admob.xml`).
 
 ---
 
@@ -387,7 +391,6 @@ Run the manual tests on emulators or devices running API 26, 30, 33 and 35
 
 - Quick Settings tile to toggle dimming.
 - Schedule (start/stop at set times).
-- Restart dimming after reboot (`BOOT_COMPLETED`).
 - Google Play release. This would need a review of the overlay and
   special-use foreground service policies.
 
@@ -404,5 +407,5 @@ Run the manual tests on emulators or devices running API 26, 30, 33 and 35
 | Darker than the 0.8 cap? | Yes, through Extra dark, an accessibility overlay (§4.2.2). |
 | Color filters? | Yes: Blue light and Red light, drawn by the overlay (§4.2.1). |
 | App name | Dimsplay. |
-| Icon / palette | The app keeps its original palette (`#0E0F13` background, `#A78BFA` accent). The launcher icon uses the reference icon's `#1F1D3A` background with the `#A78BFA` accent. |
+| Icon / palette | The app keeps its original palette (`#0E0F13` background, `#A78BFA` accent). The launcher icon is the dim ring in lavender `#8B85FF` on a `#1F1D3A` background, matching the Test-Bed app icon. |
 | Application ID | `io.github.malverma.dimsplay` (from the GitHub repo `Malverma/Dimsplay`). |

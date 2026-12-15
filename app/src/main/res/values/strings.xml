@@ -34,8 +34,6 @@
 
     <string name="settings">Settings</string>
     <string name="back">Back</string>
-    <string name="tab_colors">Colors</string>
-    <string name="tab_premium">Premium</string>
     <string name="accent_color">Accent color</string>
     <string name="accent_color_caption">Pick a default color</string>
     <string name="accent_default">Default</string>
@@ -44,16 +42,6 @@
     <string name="accent_blue">Blue</string>
     <string name="custom_color">Color wheel</string>
     <string name="custom_color_caption">Pick a color on the wheel or type a hex code</string>
-    <string name="custom_color_locked">Support the project to unlock any color</string>
     <string name="color_wheel">Color wheel</string>
     <string name="hex_code">Hex code</string>
-    <string name="support_project">Support the project</string>
-    <string name="support_project_body">A one-time $0.99 to help keep Dimsplay in development. As a thank you:</string>
-    <string name="perk_no_ads">The ad banner goes away</string>
-    <string name="perk_colors">Any accent color, from the color wheel or a hex code</string>
-    <string name="support_button">Support for $0.99</string>
-    <string name="support_thanks">Thanks for your support!</string>
-    <string name="support_unavailable">Purchases aren\'t set up yet</string>
-    <string name="support_debug_on">Debug build: supporter unlocked</string>
-    <string name="support_debug_off">Debug build: supporter locked again</string>
 </resources>

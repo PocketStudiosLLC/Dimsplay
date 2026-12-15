@@ -1,7 +1,6 @@
 package io.github.malverma.dimsplay.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,8 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,13 +61,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
@@ -86,26 +75,14 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
-private enum class SettingsTab(@StringRes val label: Int) {
-    COLORS(R.string.tab_colors),
-    PREMIUM(R.string.tab_premium),
-}
-
-/**
- * Settings, opened from the gear on the main screen. Supporting the project (a $0.99 purchase,
- * not wired up yet) removes the ad banner and unlocks custom accent colors; the preset colors
- * are free.
- */
+/** Settings, opened from the gear on the main screen: the accent color. */
 @Composable
 fun SettingsScreen(
     accent: Color,
-    supporter: Boolean,
     onAccentChange: (Color) -> Unit,
-    onSupport: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(SettingsTab.COLORS.ordinal) }
     Column(
         modifier
             .fillMaxSize()
@@ -120,12 +97,7 @@ fun SettingsScreen(
         }
         Column(Modifier.padding(start = 12.dp).verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(16.dp))
-            Tabs(SettingsTab.entries[tab]) { tab = it.ordinal }
-            Spacer(Modifier.height(16.dp))
-            when (SettingsTab.entries[tab]) {
-                SettingsTab.PREMIUM -> SupportCard(supporter, onSupport)
-                SettingsTab.COLORS -> ColorsTab(accent, supporter, onAccentChange, onLocked = { tab = SettingsTab.PREMIUM.ordinal })
-            }
+            ColorsCard(accent, onAccentChange)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -147,36 +119,7 @@ fun IconButton(icon: Int, description: String, onClick: () -> Unit, modifier: Mo
 }
 
 @Composable
-private fun Tabs(selected: SettingsTab, onSelect: (SettingsTab) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(44.dp)
-            .background(DimColors.Track, TabShape)
-            .padding(3.dp)
-            .selectableGroup(),
-    ) {
-        SettingsTab.entries.forEach { option ->
-            val isSelected = option == selected
-            val background by animateColorAsState(if (isSelected) DimColors.Accent else DimColors.Track, label = "tabBg")
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(TabShape)
-                    .background(background)
-                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(option) })
-                    .testTag("tab_${option.name}"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(stringResource(option.label), style = if (isSelected) DimType.SegmentSelected else DimType.Segment)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ColorsTab(accent: Color, supporter: Boolean, onAccentChange: (Color) -> Unit, onLocked: () -> Unit) {
+private fun ColorsCard(accent: Color, onAccentChange: (Color) -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -188,43 +131,23 @@ private fun ColorsTab(accent: Color, supporter: Boolean, onAccentChange: (Color)
         Text(stringResource(R.string.accent_color_caption), style = DimType.CardCaption)
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
-            FreeAccent.entries.forEach { option ->
+            PresetAccent.entries.forEach { option ->
                 Swatch(option, Color(option.argb) == accent) { onAccentChange(Color(option.argb)) }
             }
         }
         Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.custom_color), style = DimType.CardLabel)
         Spacer(Modifier.height(4.dp))
-        Text(
-            stringResource(if (supporter) R.string.custom_color_caption else R.string.custom_color_locked),
-            style = DimType.CardCaption,
-        )
+        Text(stringResource(R.string.custom_color_caption), style = DimType.CardCaption)
         Spacer(Modifier.height(20.dp))
-        // Locked, the wheel shows in full color but without its selection marker, and the hex field
-        // is grayed out; a tap anywhere on them goes to the Premium tab, where supporting
-        // unlocks them.
-        Box {
-            Column {
-                ColorWheel(accent, enabled = supporter, onAccentChange, Modifier.align(Alignment.CenterHorizontally))
-                Spacer(Modifier.height(20.dp))
-                Box(if (supporter) Modifier else Modifier.grayedOut()) {
-                    HexInput(accent, enabled = supporter, onAccentChange)
-                }
-            }
-            if (!supporter) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .clickable(role = Role.Button, onClickLabel = stringResource(R.string.support_project), onClick = onLocked)
-                        .testTag(TAG_CUSTOM_LOCKED),
-                )
-            }
-        }
+        ColorWheel(accent, onAccentChange, Modifier.align(Alignment.CenterHorizontally))
+        Spacer(Modifier.height(20.dp))
+        HexInput(accent, onAccentChange)
     }
 }
 
-/** Accent colors anyone can pick. The rest of the spectrum comes with supporting the project. */
-private enum class FreeAccent(val argb: Int, @StringRes val label: Int) {
+/** One-tap accent presets; the wheel and hex field cover every other color. */
+private enum class PresetAccent(val argb: Int, @StringRes val label: Int) {
     DEFAULT(DEFAULT_ACCENT, R.string.accent_default),
     RED(ACCENT_RED, R.string.accent_red),
     GREEN(ACCENT_GREEN, R.string.accent_green),
@@ -232,7 +155,7 @@ private enum class FreeAccent(val argb: Int, @StringRes val label: Int) {
 }
 
 @Composable
-private fun Swatch(option: FreeAccent, selected: Boolean, onClick: () -> Unit) {
+private fun Swatch(option: PresetAccent, selected: Boolean, onClick: () -> Unit) {
     val color = Color(option.argb)
     Column(
         Modifier
@@ -259,22 +182,12 @@ private fun Swatch(option: FreeAccent, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Draws the content in grayscale at reduced opacity, for controls that are visible but locked. */
-private fun Modifier.grayedOut() = graphicsLayer { alpha = 0.45f }.drawWithContent {
-    val paint = Paint().apply { colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
-    drawIntoCanvas { canvas ->
-        canvas.saveLayer(Rect(Offset.Zero, size), paint)
-        drawContent()
-        canvas.restore()
-    }
-}
-
 /**
  * A hue and saturation wheel: hue runs clockwise from 3 o'clock (red), saturation grows from the
  * white center to the rim. Colors picked here are at full brightness; darker ones come from hex.
  */
 @Composable
-private fun ColorWheel(color: Color, enabled: Boolean, onColorChange: (Color) -> Unit, modifier: Modifier = Modifier) {
+private fun ColorWheel(color: Color, onColorChange: (Color) -> Unit, modifier: Modifier = Modifier) {
     val hsv = remember(color) { FloatArray(3).also { android.graphics.Color.colorToHSV(color.toArgb(), it) } }
     val description = stringResource(R.string.color_wheel)
     val wheelPx = with(LocalDensity.current) { WheelSize.roundToPx() }
@@ -284,8 +197,7 @@ private fun ColorWheel(color: Color, enabled: Boolean, onColorChange: (Color) ->
             .size(WheelSize)
             .semantics { contentDescription = description }
             .testTag(TAG_COLOR_WHEEL)
-            .pointerInput(enabled) {
-                if (!enabled) return@pointerInput
+            .pointerInput(Unit) {
                 fun pick(position: Offset) {
                     val offset = position - Offset(size.width / 2f, size.height / 2f)
                     val hue = ((Math.toDegrees(atan2(offset.y, offset.x).toDouble()) + 360) % 360).toFloat()
@@ -309,7 +221,6 @@ private fun ColorWheel(color: Color, enabled: Boolean, onColorChange: (Color) ->
     ) {
         val radius = size.minDimension / 2
         drawImage(wheel, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
-        if (!enabled) return@Canvas
         val angle = Math.toRadians(hsv[0].toDouble())
         val marker = center + Offset((cos(angle) * hsv[1] * radius).toFloat(), (sin(angle) * hsv[1] * radius).toFloat())
         val markerRadius = 12.dp.toPx()
@@ -345,7 +256,7 @@ private val WheelSize = 220.dp
 
 /** A "#RRGGBB" field with a swatch of the current color. A full six-digit code applies at once. */
 @Composable
-private fun HexInput(color: Color, enabled: Boolean, onColorChange: (Color) -> Unit) {
+private fun HexInput(color: Color, onColorChange: (Color) -> Unit) {
     var text by remember { mutableStateOf(color.hex()) }
     // Follow the wheel and the reset button, but not while the typed text already means this color.
     LaunchedEffect(color) { if (text.toColorOrNull() != color) text = color.hex() }
@@ -368,7 +279,6 @@ private fun HexInput(color: Color, enabled: Boolean, onColorChange: (Color) -> U
                 text = cleaned
                 cleaned.toColorOrNull()?.let(onColorChange)
             },
-            enabled = enabled,
             singleLine = true,
             textStyle = HexStyle,
             cursorBrush = SolidColor(DimColors.Accent),
@@ -391,61 +301,15 @@ private fun Color.hex() = "%06X".format(toArgb() and 0xFFFFFF)
 
 private fun String.toColorOrNull(): Color? = if (length == 6) Color(0xFF000000.toInt() or toInt(16)) else null
 
-/**
- * The one purchase: $0.99 to support the project, which removes the ad banner and unlocks custom
- * accent colors. Billing is not set up yet, so [onSupport] does not charge anything.
- */
-@Composable
-private fun SupportCard(supporter: Boolean, onSupport: () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(DimColors.Surface, CardShape)
-            .padding(20.dp),
-    ) {
-        Text(stringResource(R.string.support_project), style = DimType.CardLabel)
-        Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.support_project_body), style = DimType.CardCaption)
-        Spacer(Modifier.height(12.dp))
-        listOf(R.string.perk_no_ads, R.string.perk_colors).forEach { perk ->
-            Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(6.dp).background(DimColors.Accent, CircleShape))
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(perk), style = DimType.CardCaption.copy(color = DimColors.Text))
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(DimColors.Accent)
-                .clickable(role = Role.Button, onClick = onSupport)
-                .testTag(TAG_SUPPORT),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                stringResource(if (supporter) R.string.support_thanks else R.string.support_button),
-                style = DimType.Button,
-            )
-        }
-    }
-}
-
-private val TabShape = RoundedCornerShape(22.dp)
-
 const val TAG_SETTINGS = "settings"
 const val TAG_SETTINGS_BACK = "settingsBack"
 const val TAG_COLOR_WHEEL = "colorWheel"
 const val TAG_HEX_INPUT = "hexInput"
-const val TAG_CUSTOM_LOCKED = "customLocked"
-const val TAG_SUPPORT = "support"
 
 @Preview(widthDp = 360, heightDp = 760)
 @Composable
 private fun SettingsScreenPreview() {
     DimsplayTheme {
-        SettingsScreen(accent = Color(DEFAULT_ACCENT), supporter = false, onAccentChange = {}, onSupport = {}, onBack = {})
+        SettingsScreen(accent = Color(DEFAULT_ACCENT), onAccentChange = {}, onBack = {})
     }
 }

@@ -27,12 +27,7 @@ class DimPrefs(context: Context) {
         get() = prefs.getInt(KEY_ACCENT, DEFAULT_ACCENT) or OPAQUE
         set(value) = prefs.edit { putInt(KEY_ACCENT, value or OPAQUE) }
 
-    /** Whether this install has supported the project, which removes ads and unlocks custom colors. */
-    var supporter: Boolean
-        get() = prefs.getBoolean(KEY_SUPPORTER, false)
-        set(value) = prefs.edit { putBoolean(KEY_SUPPORTER, value) }
-
-    /** Drops settings from the removed Extra dim feature. */
+    /** Drops settings from removed features (Extra dim, the supporter unlock). */
     fun removeLegacyKeys() {
         if (LEGACY_KEYS.any(prefs::contains)) prefs.edit { LEGACY_KEYS.forEach(::remove) }
     }
@@ -44,8 +39,7 @@ class DimPrefs(context: Context) {
         const val KEY_FILTER_STRENGTH = "filter_strength"
         const val KEY_EXTRA_DARK = "extra_dark"
         const val KEY_ACCENT = "accent_argb"
-        const val KEY_SUPPORTER = "supporter"
         const val OPAQUE = 0xFF000000.toInt()
-        val LEGACY_KEYS = listOf("extra_dim", "saved_brightness", "saved_brightness_mode")
+        val LEGACY_KEYS = listOf("extra_dim", "saved_brightness", "saved_brightness_mode", "supporter")
     }
 }
