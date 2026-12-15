@@ -44,4 +44,23 @@
     <string name="custom_color_caption">Pick a color on the wheel or type a hex code</string>
     <string name="color_wheel">Color wheel</string>
     <string name="hex_code">Hex code</string>
+
+    <string name="extra_dark_disclosure_title">Turn on Extra dark?</string>
+    <string name="extra_dark_disclosure_body">Extra dark uses Android\'s Accessibility service, because ordinary overlays can only darken the screen to 80%.\n\nDimsplay\'s accessibility service only draws a dark layer over the screen. It does not read, collect, or share anything shown on your screen or anything you type, and it sends nothing off your device.\n\nOn the next screen, choose \"Dimsplay Extra dark\" and turn it on. You can turn it off there at any time.</string>
+    <string name="extra_dark_disclosure_agree">Agree and continue</string>
+    <string name="notifications_disclosure_title">Show dimming controls?</string>
+    <string name="notifications_disclosure_body">While the screen is dimmed, Dimsplay shows a notification with controls to change the level or turn dimming off. Android will ask you to allow notifications next. Dimming still works if you don\'t.</string>
+    <string name="disclosure_continue">Continue</string>
+    <string name="not_now">Not now</string>
+
+    <string name="about">About</string>
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="privacy_policy_caption">How Dimsplay and its ads handle data</string>
+    <string name="privacy_policy_url" translatable="false">https://pocketstudiosllc.github.io/Website/privacy.html</string>
+    <string name="privacy_options">Privacy options</string>
+    <string name="privacy_options_caption">Manage ad consent</string>
+    <string name="contact_support">Contact support</string>
+    <string name="support_email" translatable="false">pocketstudiosllc@gmail.com</string>
+    <string name="about_footer">Dimsplay %1$s · Pocket Studios LLC</string>
+    <string name="no_app_to_open">No app found to open this</string>
 </resources>

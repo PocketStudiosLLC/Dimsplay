@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Debug builds only: these devices see the consent flow as if they were in the EEA, so the
+         GDPR message can be tested. UMP logs a device's hashed ID on launch ("addTestDeviceHashedId"). -->
+    <string-array name="ump_test_devices" translatable="false">
+        <item>30A63510259B0692CF72218798BEC486</item>
+    </string-array>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Overridden in src/debug to test the EEA consent flow on listed devices. Empty in release. -->
+    <string-array name="ump_test_devices" translatable="false" />
+</resources>

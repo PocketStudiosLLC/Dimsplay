@@ -1,0 +1,213 @@
+POCKET STUDIOS LLC - PRIVACY & COMPLIANCE GUIDELINES FOR APPS
+=============================================================
+Last updated: December 15, 2026
+
+PURPOSE
+-------
+Give this file to Claude (or any developer) when starting or preparing to
+publish any Pocket Studios LLC app, game, desktop program, or browser
+extension. Every project must follow these rules so it stays consistent with
+the published Privacy Policy:
+
+    https://pocketstudiosllc.github.io/Website/privacy.html
+    (source: PocketStudiosWeb/privacy.html)
+
+If a project needs to do something this file does not allow, STOP and update
+the Privacy Policy (and this file) FIRST, before shipping the feature.
+
+
+1. CORE PRINCIPLE (NON-NEGOTIABLE)
+----------------------------------
+Pocket Studios LLC collects NO information about users.
+
+  - No accounts, logins, or sign-ups.
+  - No Pocket Studios servers, backends, or databases that receive user data.
+  - No first-party analytics, telemetry, crash reporting, or tracking
+    (no Firebase Analytics, Crashlytics, Sentry, Mixpanel, etc.) unless the
+    Privacy Policy is updated first.
+  - No selling, renting, or sharing of user data.
+  - The only third party that may receive user data is Google AdMob, which
+    collects data on its own and is outside Pocket Studios' control.
+  - App data (settings, progress, scores) stays ON THE DEVICE.
+  - Features that send data between devices (e.g. Test Bed) must send it
+    DIRECTLY between the user's own devices, never through a Pocket Studios
+    or third-party server.
+
+
+2. ALLOWED THIRD-PARTY SDKs
+---------------------------
+  ALLOWED:
+    - Google Mobile Ads SDK (AdMob)
+    - Google User Messaging Platform SDK (UMP), for consent
+    - Libraries that make no network calls and collect no data
+      (UI, game engines, math, etc.)
+
+  NOT ALLOWED without first updating the Privacy Policy:
+    - Analytics, attribution, or crash-reporting SDKs
+    - Other ad networks or mediation adapters
+    - Social login, cloud save, leaderboards that send data off-device
+    - Any SDK that collects identifiers, location, contacts, etc.
+
+  Before adding any dependency, check whether it makes network calls or
+  collects data. If it does, it needs approval and a policy update.
+
+
+3. ADMOB REQUIREMENTS (any app that shows ads)
+-----------------------------------------------
+  a) CONSENT PROMPT (GDPR - EEA, UK, Switzerland) - REQUIRED
+     - Integrate the Google UMP SDK.
+     - On every app launch, call requestConsentInfoUpdate(), then
+       loadAndShowConsentFormIfRequired() BEFORE requesting any ads.
+     - Initialize MobileAds / load ads only after canRequestAds() is true.
+     - Create and publish the GDPR message in AdMob console:
+       Privacy & messaging > European regulations.
+     - Provide a "Privacy options" / "Manage ad consent" entry in the app's
+       settings or menu when privacyOptionsRequirementStatus == REQUIRED,
+       which calls showPrivacyOptionsForm().
+
+  b) U.S. STATE PRIVACY LAWS (CCPA/CPRA and similar) - REQUIRED
+     - In AdMob console: Privacy & messaging > US state regulations,
+       create and publish the message (UMP shows it automatically).
+     - Users must be able to opt out of the "sale/sharing" of data for
+       targeted ads (the same privacy options entry from 3a works).
+
+  c) CHILDREN / FAMILIES
+     - Apps are NOT directed at children under 13 by default.
+     - If an app targets children or joins Google Play "Designed for
+       Families": set tagForChildDirectedTreatment = true and
+       tagForUnderAgeOfConsent = true, set maxAdContentRating = G, use only
+       Families-certified ad SDKs, and do not collect the advertising ID.
+       Update the Play target audience settings to match.
+
+  d) TECHNICAL
+     - Add the AdMob App ID to AndroidManifest.xml
+       (com.google.android.gms.ads.APPLICATION_ID).
+     - Add the com.google.android.gms.permission.AD_ID permission
+       (needed on Android 13+ for the advertising ID). If an app targets
+       children, remove it instead:
+         <uses-permission android:name="com.google.android.gms.permission.AD_ID"
+             tools:node="remove"/>
+     - Initialize the SDK off the main thread to avoid ANRs.
+     - Use test ad unit IDs during development; never tap your own live ads.
+     - Publish app-ads.txt at the developer website root (ask before doing
+       this; GitHub Pages project sites may need a custom domain for it).
+
+
+4. ANDROID PERMISSIONS
+----------------------
+  - Request only the permissions a feature actually needs.
+  - Request runtime permissions at the moment the feature is used, with a
+    short in-app explanation of WHY before the system dialog.
+  - The app must keep working (with that feature disabled) if a
+    permission is denied.
+  - Sensitive/restricted permissions need a Play Console declaration and
+    justification, for example:
+      SYSTEM_ALERT_WINDOW, REQUEST_INSTALL_PACKAGES, QUERY_ALL_PACKAGES,
+      ACCESSIBILITY services, MANAGE_EXTERNAL_STORAGE, foreground service
+      types (FOREGROUND_SERVICE_SPECIAL_USE etc.), location, camera,
+      microphone, screen capture (MediaProjection), notifications.
+  - Screen capture / remote control must show a clear, visible indicator
+    while active and require explicit user action to start.
+  - Any NEW kind of permission or device data access must be described in
+    the "Device Permissions and App Features" section of the Privacy Policy.
+
+
+5. BROWSER EXTENSIONS
+---------------------
+  - Store all data with browser.storage.local / chrome.storage.local only.
+    Do not use storage.sync unless the policy is updated (sync goes to the
+    browser vendor's servers).
+  - No remote code, no external network requests for user data.
+  - Request the narrowest host permissions possible; explain each in the
+    store listing.
+  - Chrome Web Store: fill out the Privacy practices tab - single purpose,
+    permission justifications, and certify "does not collect or use user
+    data" (or disclose accurately). Link the Privacy Policy URL.
+  - Firefox AMO: if no data leaves the device, declare no data collection
+    (browser_specific_settings.gecko.data_collection_permissions
+    required: ["none"] in manifest.json). Link the Privacy Policy URL.
+
+
+6. GOOGLE PLAY CONSOLE CHECKLIST (before every release)
+-------------------------------------------------------
+  [ ] App content > Privacy policy: set to
+      https://pocketstudiosllc.github.io/Website/privacy.html
+  [ ] App content > Ads: "Yes, contains ads" if AdMob is included.
+  [ ] App content > Target audience and content: 13+ unless the app is
+      intentionally built for kids (see 3c).
+  [ ] App content > Content rating questionnaire completed.
+  [ ] App content > Data safety form. For an app WITH AdMob declare:
+        Data collected AND shared (by the SDK):
+          - Device or other IDs     (Advertising/marketing, Fraud prevention,
+                                     Analytics)
+          - Approximate location    (Advertising, Analytics, Fraud prevention)
+          - App interactions        (Analytics, Advertising)
+          - Crash logs, Diagnostics (Analytics)
+        Data encrypted in transit: Yes
+        Users can request data deletion: Yes (via device ad settings /
+          contact email)
+        Collection is NOT optional for ads, but personalization is.
+      For an app WITHOUT ads or network data: "No data collected or shared".
+      Re-check Google's current guide:
+      https://developers.google.com/admob/android/privacy/play-data-disclosure
+  [ ] App content > Permissions declarations for any sensitive permissions.
+  [ ] Store listing: contact email pocketstudiosllc@gmail.com and website
+      https://pocketstudiosllc.github.io/Website/
+  [ ] Target the API level Google Play currently requires.
+  [ ] Data safety form and Privacy Policy say the same thing.
+
+
+7. REQUIRED IN-APP ELEMENTS
+---------------------------
+Every app must include, reachable from a Settings / About / menu screen:
+  - "Privacy Policy" link opening the URL above.
+  - Developer name (Pocket Studios LLC) and support contact
+    (pocketstudiosllc@gmail.com).
+  - If ads are shown: "Privacy options" / "Manage ad consent" entry (3a).
+  - If a feature uses a sensitive permission: an explanation screen before
+    the permission request.
+Desktop apps and extensions: include the Privacy Policy link in the
+About / options page and in the store listing.
+
+
+8. DATA RETENTION AND DELETION
+------------------------------
+  - On-device data is deleted when the user clears app data or uninstalls.
+    Do not write user data to shared/public storage that survives uninstall
+    unless the user explicitly exports it.
+  - Provide an in-app "Reset / clear data" option where it makes sense.
+  - Android backup: either exclude data from cloud backup
+    (android:allowBackup="false" or data extraction rules) or note that
+    Google's device backup may copy app settings. Prefer disabling it.
+
+
+9. WHEN THE PRIVACY POLICY MUST BE UPDATED
+------------------------------------------
+Update PocketStudiosWeb/privacy.html (change the effective date, commit,
+push) BEFORE releasing any app that:
+  - adds a new SDK that collects or transmits data
+  - adds accounts, cloud features, online multiplayer, or a server
+  - adds in-app purchases (mention Google Play Billing handles payment)
+  - accesses a new category of data (location, camera, mic, contacts, files)
+  - targets children
+  - sends any data off the device for a new reason
+Then update the Data safety form in Play Console to match.
+
+
+10. INSTRUCTIONS FOR CLAUDE
+---------------------------
+When working on a Pocket Studios LLC project intended for publishing:
+  1. Read this file before adding dependencies, permissions, or network code.
+  2. Flag any change that conflicts with section 1 or 2 instead of silently
+     implementing it.
+  3. For any app with AdMob, ensure the UMP consent flow (3a/3b) and the
+     privacy options entry exist before calling the app release-ready.
+  4. Ensure the in-app Privacy Policy link and contact info exist (section 7).
+  5. At release time, produce the Data safety answers (section 6) based on
+     the actual SDKs and permissions in the project.
+  6. If the Privacy Policy needs changes, say so and describe the edit for
+     PocketStudiosWeb/privacy.html.
+
+Note: These guidelines are a practical checklist, not legal advice. Laws and
+store policies change; re-check Google Play policy and AdMob privacy docs
+before each new release.

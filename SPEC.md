@@ -150,6 +150,16 @@ services) with:
 - Optional (later): a "panic" reset — if the app is opened and the slider is at
   100%, show a large "Reset" button.
 
+### 3.6 Settings screen
+
+Opened from the gear on the main screen.
+
+- **Accent color:** four presets plus a color wheel and hex field, all free.
+- **About:** Privacy Policy (opens
+  https://pocketstudiosllc.github.io/Website/privacy.html), Privacy options
+  (only where the user's region requires it, §4.6), Contact support (email to
+  pocketstudiosllc@gmail.com), and the version with "Pocket Studios LLC".
+
 ---
 
 ## 4. Technical design
@@ -224,13 +234,17 @@ blocking touches.
   runs with Extra dark on, and remove it otherwise.
 - It stacks on top of the dim overlay: at 100% dim the screen keeps
   `0.2 × 0.2 = 4%` of its brightness instead of 20%.
+- Turning the switch on first shows a disclosure dialog (Google Play's
+  prominent disclosure for the Accessibility API): the service only draws a
+  dark layer, reads nothing on screen, and sends nothing off the device. Only
+  "Agree and continue" opens Accessibility settings.
 - The user enables it once in Accessibility settings. On Android 13+, a
   sideloaded APK must first be allowed "restricted settings" (App info → ⋮ →
   Allow restricted settings), or the switch in Accessibility settings is greyed out.
 - If the user disables the service, the Extra dark switch shows off and its
   caption asks them to enable it again.
-- A Google Play release would need the accessibility-use declaration, which
-  may not be approved for this purpose (§9).
+- The Play release needs the accessibility-use declaration in Play Console,
+  which may not be approved for this purpose.
 
 ### 4.3 Components
 
@@ -261,8 +275,8 @@ DimService (foreground service)
 | `SYSTEM_ALERT_WINDOW` | Draw the overlay over other apps | User enables it in settings via `Settings.ACTION_MANAGE_OVERLAY_PERMISSION`; check with `Settings.canDrawOverlays()` |
 | `FOREGROUND_SERVICE` | Keep the overlay alive | Normal permission (granted at install) |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | Android 14+ FGS type | Normal permission |
-| `BIND_ACCESSIBILITY_SERVICE` (on `ExtraDarkService`) | Extra dark layer past the 0.8 cap (§4.2.2) | User enables "Dimsplay Extra dark" in Accessibility settings |
-| `POST_NOTIFICATIONS` | Show the controls notification (Android 13+) | Runtime prompt on first start; dimming still works if denied |
+| `BIND_ACCESSIBILITY_SERVICE` (on `ExtraDarkService`) | Extra dark layer past the 0.8 cap (§4.2.2) | An in-app disclosure (what the service does and does not access) must be accepted first; then the user enables "Dimsplay Extra dark" in Accessibility settings |
+| `POST_NOTIFICATIONS` | Show the controls notification (Android 13+) | On first start, an in-app explanation, then the runtime prompt; dimming still works if denied |
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Load the banner ad (§4.6) | Normal permissions, merged in from the ads SDK |
 | `com.google.android.gms.permission.AD_ID` | Ad serving by the ads SDK | Normal permission, merged in from the ads SDK |
 
@@ -286,15 +300,23 @@ network requests.
 - One anchored adaptive banner from the Google Mobile Ads Next-Gen SDK
   (`com.google.android.libraries.ads.mobile.sdk`), shown at the bottom of the
   main screen above the navigation bar. No other ad formats.
-- The SDK is initialized on a background thread at app start. The banner is
-  requested only after initialization completes.
+- **Consent first.** On every launch the activity refreshes consent with
+  Google's User Messaging Platform (`ads/Ads.kt`): `requestConsentInfoUpdate`,
+  then `loadAndShowConsentFormIfRequired`, which shows the GDPR (EEA, UK,
+  Switzerland) or U.S. state privacy message published in AdMob. The ads SDK
+  is initialized, on a background thread, only once `canRequestAds()` is true,
+  and the banner is requested only after that.
+- Settings → About shows **Privacy options** when UMP reports
+  `privacyOptionsRequirementStatus == REQUIRED`; it opens
+  `showPrivacyOptionsForm()` so users can change or withdraw consent.
+- Debug builds treat the devices listed in `src/debug/res/values/ump_debug.xml`
+  as being in the EEA, to test the consent form.
 - Ads never block or delay dimming. Every app feature works offline.
 - **Data:** Dimsplay itself does not collect, store or send any user data.
   The ads SDK does send device data, such as the advertising ID, IP address
   and device information, to Google to serve ads. The Google Play data safety
-  form and a privacy policy must disclose this before a Play release. Serving
-  personalized ads to users in the EEA/UK also requires a consent prompt
-  (Google's UMP SDK).
+  form and the privacy policy disclose this (see `PolicyGuideLine.txt`).
+- Ads are not child-directed: the app is for users 13+.
 - Debug builds use Google's demo app ID and banner unit ID
   (`src/main/res/values/admob.xml`), which only serve test ads. Release builds
   override them with Dimsplay's live AdMob IDs (`src/release/res/values/admob.xml`).
@@ -326,7 +348,7 @@ Dimsplay/
     ├── proguard-rules.pro
     └── src/main/
         ├── AndroidManifest.xml
-        ├── java/io/github/malverma/dimsplay/
+        ├── java/com/pocketstudios/dimsplay/
         │   ├── MainActivity.kt
         │   ├── ui/DimScreen.kt
         │   ├── service/DimService.kt
@@ -336,7 +358,7 @@ Dimsplay/
         └── res/ (strings, icons, themes)
 ```
 
-Application ID / package: `io.github.malverma.dimsplay`.
+Application ID / package: `com.pocketstudios.dimsplay`.
 Repository: https://github.com/Malverma/Dimsplay
 App label: **Dimsplay**. Launcher icon: the dim level ring in the app's indigo palette.
 
@@ -408,4 +430,7 @@ Run the manual tests on emulators or devices running API 26, 30, 33 and 35
 | Color filters? | Yes: Blue light and Red light, drawn by the overlay (§4.2.1). |
 | App name | Dimsplay. |
 | Icon / palette | The app keeps its original palette (`#0E0F13` background, `#A78BFA` accent). The launcher icon is the dim ring in lavender `#8B85FF` on a `#1F1D3A` background, matching the Test-Bed app icon. |
-| Application ID | `io.github.malverma.dimsplay` (from the GitHub repo `Malverma/Dimsplay`). |
+| Application ID | `com.pocketstudios.dimsplay` (Pocket Studios LLC). It can never change once on Google Play. |
+| Paid unlock? | No. The Premium tab was removed; every color is free and the ad banner always shows. |
+| Backups? | Off: `allowBackup="false"` plus `data_extraction_rules.xml`, so settings never leave the device. |
+| Compliance | Follows `PolicyGuideLine.txt` (Pocket Studios privacy rules): UMP consent, in-app privacy policy, privacy options and support contact, disclosures before sensitive permissions. |
